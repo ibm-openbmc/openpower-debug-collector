@@ -53,6 +53,25 @@ class DBusClient:
 
         return result.stdout.strip()
 
+    def dump_manager_has_owner(self) -> bool:
+        """Check for a running dump manager without starting it."""
+        output = self._run_busctl(
+            [
+                "busctl",
+                "call",
+                "org.freedesktop.DBus",
+                "/org/freedesktop/DBus",
+                "org.freedesktop.DBus",
+                "NameHasOwner",
+                "s",
+                self.BUSNAME,
+            ],
+            "Check dump manager ownership",
+        )
+        if output not in ("b true", "b false"):
+            raise DBusError("Invalid dump manager ownership response")
+        return output == "b true"
+
     # List Dumps
     def list_dumps(self) -> List[DumpEntry]:
         output = self._run_busctl(

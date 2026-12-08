@@ -14,7 +14,11 @@ from dumptool.models import (
     DumpType,
     validate_create_parameters,
 )
-from dumptool.services.dump_service import DumpService, DumpWaitTimeout
+from dumptool.services.dump_service import (
+    DumpResetError,
+    DumpService,
+    DumpWaitTimeout,
+)
 
 service = DumpService()
 
@@ -261,6 +265,7 @@ def build_parser():
   dumptool create --type bmc
   dumptool create --type hardware --error-id 0x1234ABCD --failing-id 1
   dumptool get-info 00000001
+  dumptool reset
   dumptool doctor
 
 Run 'dumptool <command> --help' for command-specific guidance.""",
@@ -394,6 +399,16 @@ for diagnostic correlation data.""",
         ),
     )
 
+    subparsers.add_parser(
+        "reset",
+        help="Clear all local dumps and dump entries",
+        description=(
+            "Permanently clear BMC, OpenPOWER, and fault-log dumps."
+            " Stop the dump services during cleanup and restore the"
+            " services that were running. Requires root on the BMC."
+        ),
+    )
+
     info_parser = subparsers.add_parser(
         "get-info",
         help="Show dump information",
@@ -455,6 +470,9 @@ def main(argv=None):
             )
         elif args.command == "delete":
             delete_dump(args.dump_id)
+        elif args.command == "reset":
+            service.reset_dumps()
+            print("Local dumps and dump entries cleared")
         elif args.command == "get-info":
             get_dump_info(args.dump_id, args.output)
         elif args.command == "doctor":
@@ -462,7 +480,7 @@ def main(argv=None):
     except ValueError as error:
         print(f"dumptool: invalid request: {error}", file=sys.stderr)
         return 2
-    except (DBusError, DumpWaitTimeout) as error:
+    except (DBusError, DumpResetError, DumpWaitTimeout) as error:
         print(f"dumptool: {error}", file=sys.stderr)
         return 1
     except Exception as error:
