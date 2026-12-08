@@ -24,7 +24,8 @@ Options:
                               Report will be truncated if size exceeds
                               this limit. Default size is unlimited.
         -f, --failingunit     The id of the failed unit
-        -e, --eid             Error log associated with the failure
+        -e, --eid             Error log ID associated with the failure,
+                              as a decimal number
         -t, --type            Type of the dump to be collected
                               1  -  Hardware dump
                               3  -  Performance dump
@@ -200,7 +201,14 @@ function package() {
 
     dump_content_type=${dump_id:0:2}
     "$FILE_SCRIPT"
-    elog_id=$eid
+
+    # The dump monitor passes the error log ID as a decimal number. The
+    # header generator needs eight hexadecimal digits and writes zero for
+    # anything else, so an ID that is missing or out of range stays zero.
+    elog_id="00000000"
+    if [[ "$eid" =~ ^[0-9]{1,10}$ ]] && ((10#$eid <= 0xFFFFFFFF)); then
+        elog_id=$(printf '%08X' "$((10#$eid))")
+    fi
 
     # For boot-failure dumps, include all files
     if [ "$sbe_subtype" == "BootFailure" ] && [ -n "$boot_failure_path" ]; then
