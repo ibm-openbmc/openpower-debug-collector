@@ -550,7 +550,10 @@ function mainstore_dump_section() {
 #mdstTableSize           4
 #payloadState            4
 #creator BMC             1
-#reservedForCreator      169
+#reservedForCreator      81
+#sbeDumpSubtype          1            Processor SBE dump subtype
+#reservedForCreator      87
+#padding                 198          Pads the summary to 1024 bytes
 function plat_dump_header() {
     local generation
     generation=$(get_generation)
@@ -580,7 +583,18 @@ function plat_dump_header() {
     content_type # 4 bytes
     add_null 44
     printf '\x01' >> "$FILE"  # BMC indicator
-    add_null 367
+    # The creator-reserved area is 169 bytes, summary offsets 0x291 to 0x339.
+    # The subtype is byte 81 of that area, at offset 0x2E2.
+    add_null $((0x2E2 - 0x291))
+    # opdreport exports the subtype. Only the processor SBE header uses it.
+    case "${dump_content_type}:${sbe_subtype:-}" in
+        "${SBE_DUMP}:BootFailure") printf '\x01' ;;
+        "${SBE_DUMP}:Timeout") printf '\x02' ;;
+        "${SBE_DUMP}:Downstream") printf '\x03' ;;
+        *) printf '\x00' ;;
+    esac >> "$FILE"
+    # Rest of the creator-reserved area, then the padding to the summary size.
+    add_null $((DUMP_SUMMARY_SIZE - 0x2E3))
 }
 
 
