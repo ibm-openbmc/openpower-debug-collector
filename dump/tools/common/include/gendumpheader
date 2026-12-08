@@ -155,9 +155,12 @@ function getbmc_serial() {
     printf '%*s' $nulltoadd | tr ' ' "0" >> $FILE
 }
 
-#Function to fetch the hostname
+#Function to write the system name, which is the BMC host name
 function system_name() {
     name=$(hostname)
+    # The field is 32 bytes. A longer host name is truncated so that the
+    # fields after it stay at their offsets.
+    name="${name:0:SIZE_32}"
     len=${#name}
     nulltoadd=$(( SIZE_32 - len ))
     printf "%s" "$name" >> "$FILE"

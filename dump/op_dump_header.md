@@ -53,7 +53,7 @@ SYS DUMP summary (offsets relative to file offset 0x0D0)
   +0x016 [0x002] Summary size (0x0400)
   +0x018 [0x008] Summary size plus compressed archive size
   +0x020 [0x020] Machine model (NUL-padded)
-  +0x040 [0x020] System name (NUL-padded)
+  +0x040 [0x020] System name (BMC host name, truncated or NUL-padded)
   +0x060 [0x007] System serial number
   +0x067 [0x001] Dump creator (0x01)
   +0x068 [0x004] Associated event log ID (zero if unavailable)
