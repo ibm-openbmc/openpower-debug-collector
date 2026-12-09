@@ -11,6 +11,7 @@ The tool can:
 - wait for dump collection to finish;
 - show general and dump-type-specific diagnostic properties;
 - delete individual dump entries;
+- reset local dump storage and D-Bus dump entries;
 - produce table or JSON output; and
 - diagnose installation and D-Bus availability problems.
 
@@ -50,6 +51,7 @@ dumptool list [OPTIONS]
 dumptool create --type TYPE [TYPE OPTIONS] [--wait] [--timeout SECONDS]
 dumptool get-info DUMP_ID [--output table|json]
 dumptool delete DUMP_ID
+dumptool reset
 dumptool doctor
 ```
 
@@ -167,6 +169,19 @@ dumptool delete 30000001
 
 Deletion removes the D-Bus entry and associated dump data and cannot be undone.
 The command reports success only after the D-Bus `Delete` method succeeds.
+
+## Resetting local dumps
+
+Run `dumptool reset` as root on the BMC to permanently clear the contents of
+`dumps/`, `opdump/`, and `faultlogs/` under
+`/var/lib/phosphor-debug-collector/`. The reset stops the OpenPOWER dump monitor
+and Phosphor Dump Manager through `systemctl` before deleting files. Let host
+transfers and manual collections finish before running the command.
+
+The command restores the services that were running and checks the dump storage
+and D-Bus entries before reporting success. It attempts service restoration even
+if cleanup fails. This operation covers persistent BMC dump storage and its
+D-Bus objects. PLDM manages host dumps and transfer staging.
 
 ## Exit status
 
