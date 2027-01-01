@@ -62,9 +62,15 @@ DumpData getDump(targeting::TargetHandle chip, uint8_t dumpType,
 {
     std::vector<uint8_t> dumpData;
 
+    // The SBE AA01 chip-op uses inverted polarity for the fast array field:
+    // 0x00 = collect fast arrays, 0x01 = skip fast arrays
+    // (SBE_DUMP_FASTARRY_COLLECTION_ON/OFF). collectFastArray is true when
+    // collection is wanted, so invert it for the wire.
+    uint8_t skipFastArray = collectFastArray ? 0 : 1;
+
     // HostFW retains valid dump bytes independently of response diagnostics.
-    auto errl = hostfw::dump::getDump(chip, dumpType, clockState,
-                                      collectFastArray, dumpData);
+    auto errl = hostfw::dump::getDump(chip, dumpType, clockState, skipFastArray,
+                                      dumpData);
 
     if (error::commitHostfwErrorAndCheckFailure(std::move(errl)))
     {
